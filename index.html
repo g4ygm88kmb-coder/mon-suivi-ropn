@@ -236,6 +236,7 @@ function removeEntry(id){
  data.entries=data.entries.filter(e=>e.id!==id);
  persist();
  render();
+renderPlanning();
 }
 
 function editEntry(id){
@@ -258,6 +259,7 @@ function editEntry(id){
  data.entries.sort((a,b)=>a.date.localeCompare(b.date));
  persist();
  render();
+renderPlanning();
 }
 
 function monthLabel(date){
