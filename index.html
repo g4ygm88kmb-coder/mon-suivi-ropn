@@ -1,0 +1,635 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173B63">
+<title>Mon Suivi ROPN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f8;color:#243447;font-family:Arial,sans-serif}
+header{background:#173B63;color:white;padding:25px 18px;border-radius:0 0 22px 22px}
+h1{font-size:23px;margin:0 0 6px}
+.sub{font-size:13px;color:#d7e5f2}
+main{max-width:650px;margin:auto;padding:15px}
+.card{background:white;border-radius:15px;padding:17px;margin-bottom:14px;box-shadow:0 2px 9px #152b4010}
+h2{font-size:17px;margin:0 0 15px;color:#173B63}
+.big{font-size:32px;font-weight:bold;margin:10px 0}
+.small{font-size:12px;color:#718096}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#edf3f9;padding:13px;border-radius:12px}
+.stat strong{display:block;font-size:23px;color:#173B63;margin-top:6px}
+input,button{font:inherit}
+input{width:100%;padding:12px;border:1px solid #d5dee8;border-radius:9px;margin:6px 0 13px;background:white}
+label{font-size:13px;font-weight:bold}
+button{border:0;border-radius:9px;padding:12px;background:#245b8d;color:white;cursor:pointer}
+button:disabled{opacity:.5}
+.primary{width:100%;font-weight:bold}
+.secondary{background:#e8eef5;color:#173B63}
+.danger{background:#fff0f0;color:#b42318}
+.progress{height:10px;background:#dce5ed;border-radius:20px;overflow:hidden;margin:12px 0}
+.bar{height:100%;background:#39a77c;width:0}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #edf0f3}
+.entry:last-child{border:0}
+.entry button{padding:7px 10px;font-size:12px}
+.muted{color:#738195;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #e7edf2}
+th{color:#52677c}
+footer{text-align:center;color:#8492a2;font-size:11px;padding:15px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+
+<header>
+<h1>MON SUIVI ROPN</h1>
+<div class="sub">Mon compteur personnel d'heures</div>
+<div class="sub" id="periodText"></div>
+<div class="big" id="totalTop">0 / 630 h</div>
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<div class="sub" id="progressText">0 % réalisé</div>
+</header>
+
+<main>
+
+<section class="card">
+<h2>Mon bilan</h2>
+<div class="grid">
+<div class="stat">
+<span class="small">Heures travaillées</span>
+<strong id="total">0 h</strong>
+</div>
+<div class="stat">
+<span class="small">Heures restantes</span>
+<strong id="remaining">630 h</strong>
+</div>
+<div class="stat">
+<span class="small">Jours rémunérés</span>
+<strong id="days">0</strong>
+</div>
+<div class="stat">
+<span class="small">Reliquat à reporter</span>
+<strong id="carry">0 h</strong>
+</div>
+</div>
+</section>
+<section class="card">
+<h2>📅 Mon planning prévisionnel</h2>
+
+<div class="row">
+<button class="secondary" onclick="changePlanningMonth(-1)">◀</button>
+<strong id="planningMonth" style="padding:12px">
+Planning
+</strong>
+<button class="secondary" onclick="changePlanningMonth(1)">▶</button>
+</div>
+
+<div id="planningCalendar"></div>
+
+<div class="muted" style="margin-top:12px">
+<span style="color:#245b8d">■</span> Journée programmée
+<span style="color:#24834b;margin-left:10px">■</span> Journée effectuée
+</div>
+
+<div class="stat" style="margin-top:12px">
+<span class="small">Total prévisionnel du mois</span>
+<strong id="planningTotal">0 h</strong>
+</div>
+
+<div id="planningForm" style="display:none;margin-top:15px">
+<h3>Programmer une journée</h3>
+
+<label for="planningDate">Date</label>
+<input type="date" id="planningDate">
+
+<label for="planningHours">Heures prévues</label>
+<input type="number" id="planningHours" value="12" min="0.01" step="0.25">
+
+<label for="planningNote">Observation</label>
+<input id="planningNote" placeholder="Ex : journée de travail">
+
+<button class="primary" onclick="savePlanning()">Enregistrer au planning</button>
+<button class="secondary" onclick="closePlanning()" style="width:100%;margin-top:8px">Annuler</button>
+</div>
+</section>
+
+<section class="card">
+<h2>Ajouter une journée</h2>
+<label for="date">Date travaillée</label>
+<input type="date" id="date">
+<label for="hours">Nombre d'heures travaillées</label>
+<input type="number" id="hours" value="12" min="0.01" step="0.25">
+<label for="note">Observation (facultatif)</label>
+<input id="note" placeholder="Ex : journée de travail">
+<button class="primary" onclick="addEntry()">+ Enregistrer mes heures</button>
+<div id="message" class="muted"></div>
+</section>
+
+<section class="card">
+<h2>Historique des journées</h2>
+<div id="history" class="muted">Aucune journée enregistrée.</div>
+</section>
+
+<section class="card">
+<h2>Mon suivi mensuel</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Mois</th><th>Heures</th><th>Jours payés</th><th>Report</th></tr></thead>
+<tbody id="monthly"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>Paramètres de la période</h2>
+<label for="start">Date de début</label>
+<input type="date" id="start">
+<label for="end">Date de fin</label>
+<input type="date" id="end">
+<label for="goal">Objectif en heures</label>
+<input type="number" id="goal" min="1">
+<label for="unit">Heures nécessaires pour une journée rémunérée</label>
+<input type="number" id="unit" min="0.01" step="0.25">
+<button class="primary" onclick="saveSettings()">Enregistrer les paramètres</button>
+</section>
+
+<section class="card">
+<h2>Sauvegarder mes données</h2>
+<p class="muted">Télécharge une copie de tes journées et de tes paramètres pour ne pas perdre ton suivi.</p>
+<div class="row">
+<button onclick="exportData()">Exporter</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Importer</button>
+</div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+</section>
+
+</main>
+<footer>Mon Suivi ROPN • Suivi personnel des heures</footer>
+
+<script>
+const KEY="monSuiviROPN_v1";
+
+const defaults={
+ start:"2026-08-28",
+ end:"2027-08-28",
+ goal:630,
+ unit:7,
+ entries:[]
+};
+
+let data;
+
+try{
+ data=JSON.parse(localStorage.getItem(KEY))||defaults;
+}catch(e){
+ data=defaults;
+}
+
+function persist(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function settings(){
+ document.getElementById("start").value=data.start;
+ document.getElementById("end").value=data.end;
+ document.getElementById("goal").value=data.goal;
+ document.getElementById("unit").value=data.unit;
+}
+
+function addEntry(){
+ const date=document.getElementById("date").value;
+ const hours=Number(document.getElementById("hours").value);
+ const note=document.getElementById("note").value.trim();
+
+ if(!date || date<data.start || date>data.end){
+ alert("La date doit être comprise dans la période.");
+ return;
+ }
+ if(!Number.isFinite(hours)||hours<=0){
+ alert("Entre un nombre d'heures valide.");
+ return;
+ }
+
+ data.entries.push({
+ id:Date.now(),
+ date,
+ hours:Math.round(hours*100)/100,
+ note
+ });
+data.planning = (data.planning || []).filter(p => p.date !== date);
+
+ data.entries.sort((a,b)=>a.date.localeCompare(b.date));
+ persist();
+ document.getElementById("note").value="";
+ document.getElementById("message").textContent="Journée enregistrée !";
+ render();
+renderPlanning();
+}
+
+function removeEntry(id){
+ if(!confirm("Supprimer cette journée ?"))return;
+ data.entries=data.entries.filter(e=>e.id!==id);
+ persist();
+ render();
+}
+
+function editEntry(id){
+ const e=data.entries.find(x=>x.id===id);
+ if(!e)return;
+
+ const date=prompt("Nouvelle date (AAAA-MM-JJ)",e.date);
+ if(date===null)return;
+ const h=prompt("Nombre d'heures",e.hours);
+ if(h===null)return;
+
+ const hours=Number(h);
+ if(date<data.start||date>data.end||!Number.isFinite(hours)||hours<=0){
+ alert("Date ou nombre d'heures invalide.");
+ return;
+ }
+
+ e.date=date;
+ e.hours=Math.round(hours*100)/100;
+ data.entries.sort((a,b)=>a.date.localeCompare(b.date));
+ persist();
+ render();
+}
+
+function monthLabel(date){
+ return new Date(date+"T12:00:00").toLocaleDateString("fr-FR",{
+ month:"long",year:"numeric"
+ });
+}
+
+function render(){
+ const entries=data.entries.filter(e=>
+ e.date>=data.start&&e.date<=data.end
+ );
+
+ const total=entries.reduce((s,e)=>s+e.hours,0);
+ const unit=Number(data.unit)||7;
+ const goal=Number(data.goal)||630;
+ const days=Math.floor(total/unit);
+ const remainder=Math.round((total-days*unit)*100)/100;
+ const remaining=Math.max(0,goal-total);
+ const pct=Math.min(100,total/goal*100);
+
+ document.getElementById("periodText").textContent=
+ new Date(data.start+"T12:00:00").toLocaleDateString("fr-FR")+
+ " au "+
+ new Date(data.end+"T12:00:00").toLocaleDateString("fr-FR");
+
+ document.getElementById("totalTop").textContent=
+ total.toFixed(2).replace(/\.00$/,"")+" / "+goal+" h";
+
+ document.getElementById("progressBar").style.width=pct+"%";
+ document.getElementById("progressText").textContent=pct.toFixed(1)+" % réalisé";
+
+ document.getElementById("total").textContent=total.toFixed(2)+" h";
+ document.getElementById("remaining").textContent=remaining.toFixed(2)+" h";
+ document.getElementById("days").textContent=days;
+ document.getElementById("carry").textContent=remainder.toFixed(2)+" h";
+
+ const history=document.getElementById("history");
+
+ if(!entries.length){
+ history.textContent="Aucune journée enregistrée.";
+ }else{
+ history.innerHTML="";
+ [...entries].reverse().forEach(e=>{
+ const div=document.createElement("div");
+ div.className="entry";
+
+ const info=document.createElement("div");
+ const date=document.createElement("strong");
+ date.textContent=e.date.split("-").reverse().join("/");
+ const details=document.createElement("div");
+ details.className="muted";
+ details.textContent=e.hours+" h"+(e.note?" • "+e.note:"");
+ info.append(date,details);
+
+ const actions=document.createElement("div");
+ actions.className="row";
+
+ const edit=document.createElement("button");
+ edit.className="secondary";
+ edit.textContent="Modifier";
+ edit.onclick=()=>editEntry(e.id);
+
+ const del=document.createElement("button");
+ del.className="danger";
+ del.textContent="Supprimer";
+ del.onclick=()=>removeEntry(e.id);
+
+ actions.append(edit,del);
+ div.append(info,actions);
+ history.append(div);
+ });
+ }
+
+ const monthly=document.getElementById("monthly");
+ monthly.innerHTML="";
+
+ let cursor=new Date(data.start+"T12:00:00");
+ const finish=new Date(data.end+"T12:00:00");
+ let carry=0;
+
+ while(cursor<=finish){
+ const y=cursor.getFullYear();
+ const m=cursor.getMonth();
+
+ const first=new Date(y,m,1);
+ const last=new Date(y,m+1,0);
+ const from=new Date(Math.max(first.getTime(),
+ new Date(data.start+"T12:00:00").getTime()));
+ const to=new Date(Math.min(last.getTime(),finish.getTime()));
+
+ const fromISO=iso(from);
+ const toISO=iso(to);
+
+ const monthHours=entries
+ .filter(e=>e.date>=fromISO&&e.date<=toISO)
+ .reduce((s,e)=>s+e.hours,0);
+
+ const available=carry+monthHours;
+ const paid=Math.floor(available/unit);
+ carry=Math.round((available-paid*unit)*100)/100;
+
+ const tr=document.createElement("tr");
+ [
+ monthLabel(fromISO),
+ monthHours.toFixed(2)+" h",
+ paid,
+ carry.toFixed(2)+" h"
+ ].forEach(value=>{
+ const td=document.createElement("td");
+ td.textContent=value;
+ tr.append(td);
+ });
+
+ monthly.append(tr);
+ cursor=new Date(y,m+1,1);
+ }
+}
+
+// ===== PLANNING PREVISIONNEL =====
+
+data.planning = data.planning || [];
+
+let planningMonth = new Date();
+planningMonth.setDate(1);
+
+let selectedPlanningDate = "";
+
+function changePlanningMonth(direction){
+  planningMonth.setMonth(planningMonth.getMonth()+direction);
+  renderPlanning();
+}
+
+function renderPlanning(){
+
+  const year = planningMonth.getFullYear();
+  const month = planningMonth.getMonth();
+
+  document.getElementById("planningMonth").textContent =
+    planningMonth.toLocaleDateString("fr-FR",{
+      month:"long",
+      year:"numeric"
+    });
+
+  const calendar = document.getElementById("planningCalendar");
+  calendar.innerHTML = "";
+
+  const grid = document.createElement("div");
+  grid.style.display = "grid";
+  grid.style.gridTemplateColumns = "repeat(7,1fr)";
+  grid.style.gap = "5px";
+
+  ["L","M","M","J","V","S","D"].forEach(day=>{
+    const cell = document.createElement("div");
+    cell.textContent = day;
+    cell.style.textAlign = "center";
+    cell.style.fontWeight = "bold";
+    cell.style.padding = "7px";
+    grid.appendChild(cell);
+  });
+
+  const firstDay = new Date(year,month,1);
+  const offset = (firstDay.getDay()+6)%7;
+  const numberOfDays = new Date(year,month+1,0).getDate();
+
+  for(let i=0;i<offset;i++){
+    grid.appendChild(document.createElement("div"));
+  }
+
+  for(let day=1;day<=numberOfDays;day++){
+
+    const date = year+"-"+
+      String(month+1).padStart(2,"0")+"-"+
+      String(day).padStart(2,"0");
+
+    const planned = data.planning.find(p=>p.date===date);
+    const completed = data.entries.some(e=>e.date===date);
+
+    const cell = document.createElement("button");
+    cell.textContent = day;
+
+    cell.style.padding = "10px 2px";
+    cell.style.minWidth = "0";
+    cell.style.borderRadius = "8px";
+
+    if(completed){
+      cell.style.background = "#DDF3E4";
+      cell.style.color = "#21834B";
+    }else if(planned){
+      cell.style.background = "#A9C9EB";
+      cell.style.color = "#174B7A";
+    }else{
+      cell.style.background = "#edf1f5";
+      cell.style.color = "#243447";
+    }
+
+    cell.onclick = ()=>openPlanning(date);
+
+    grid.appendChild(cell);
+  }
+
+  calendar.appendChild(grid);
+
+  const total = data.planning
+    .filter(p=>p.date.startsWith(
+      year+"-"+String(month+1).padStart(2,"0")
+    ))
+    .reduce((sum,p)=>sum+p.hours,0);
+
+  document.getElementById("planningTotal").textContent =
+    total.toFixed(2)+" h";
+}
+
+function openPlanning(date){
+
+  if(data.entries.some(e=>e.date===date)){
+    alert("Cette journée est déjà enregistrée comme effectuée.");
+    return;
+  }
+
+  selectedPlanningDate = date;
+
+  const existing = data.planning.find(p=>p.date===date);
+
+  document.getElementById("planningDate").value = date;
+  document.getElementById("planningHours").value =
+    existing ? existing.hours : 12;
+  document.getElementById("planningNote").value =
+    existing ? existing.note : "";
+
+  document.getElementById("planningForm").style.display = "block";
+}
+
+function closePlanning(){
+  document.getElementById("planningForm").style.display = "none";
+}
+
+function savePlanning(){
+
+  const date = document.getElementById("planningDate").value;
+  const hours = Number(document.getElementById("planningHours").value);
+  const note = document.getElementById("planningNote").value.trim();
+
+  if(!date || date<data.start || date>data.end){
+    alert("La date doit être comprise dans la période.");
+    return;
+  }
+
+  if(!Number.isFinite(hours)||hours<=0){
+    alert("Nombre d'heures invalide.");
+    return;
+  }
+
+  if(data.entries.some(e=>e.date===date)){
+    alert("Cette journée est déjà effectuée.");
+    return;
+  }
+
+  data.planning = data.planning.filter(p=>p.date!==date);
+
+  data.planning.push({
+    date,
+    hours:Math.round(hours*100)/100,
+    note
+  });
+
+  persist();
+  closePlanning();
+  renderPlanning();
+  alert("Journée ajoutée au planning !");
+}
+
+function iso(d){
+ return d.getFullYear()+"-"+
+ String(d.getMonth()+1).padStart(2,"0")+"-"+
+ String(d.getDate()).padStart(2,"0");
+}
+
+function saveSettings(){
+ const start=document.getElementById("start").value;
+ const end=document.getElementById("end").value;
+ const goal=Number(document.getElementById("goal").value);
+ const unit=Number(document.getElementById("unit").value);
+
+ if(!start||!end||start>end||goal<=0||unit<=0||
+ !Number.isFinite(goal)||!Number.isFinite(unit)){
+ alert("Vérifie les paramètres.");
+ return;
+ }
+
+ data.start=start;
+ data.end=end;
+ data.goal=goal;
+ data.unit=unit;
+
+ persist();
+ render();
+ alert("Paramètres enregistrés !");
+}
+
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{
+ type:"application/json"
+ });
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="Sauvegarde-Mon-Suivi-ROPN.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function importData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+ reader.onload=()=>{
+ try{
+ const imported=JSON.parse(reader.result);
+ if(!imported.start||!imported.end||
+ !Array.isArray(imported.entries)||
+ !Number.isFinite(Number(imported.goal))||
+ !Number.isFinite(Number(imported.unit))||
+ imported.start>imported.end||
+ imported.entries.some(e=>
+ typeof e.date!=="string"||
+ !Number.isFinite(e.hours)||e.hours<=0
+ )){
+ throw new Error("Format invalide");
+ }
+ if(!confirm("Remplacer le suivi actuel par cette sauvegarde ?"))return;
+ data=imported;
+ persist();
+ settings();
+ render();
+ alert("Sauvegarde restaurée !");
+ }catch(e){
+ alert("Fichier de sauvegarde invalide.");
+ }
+ };
+ reader.readAsText(file);
+ event.target.value="";
+}
+
+settings();
+persist();
+render();
+renderPlanning();
+
+function setTodayDate() {
+  const dateInput = document.getElementById("date");
+
+  if (!dateInput) return;
+
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  dateInput.value = `${year}-${month}-${day}`;
+}
+
+window.addEventListener("pageshow", setTodayDate);
+
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+</script>
+</body>
+</html>
